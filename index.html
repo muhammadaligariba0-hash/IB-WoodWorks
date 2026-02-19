@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wood Works Pro</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json,{%22name%22:%22Wood%20Works%20Pro%22,%22short_name%22:%22WoodWork%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%231a1a1a%22,%22theme_color%22:%22%236d4c41%22}">
+    <meta name="theme-color" content="#6d4c41">
+    
+    <!-- Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #6d4c41; --accent: #ffab91; --bg-dark: #121212;
+            --bg-card: #1e1e1e; --bg-input: #2c2c2c; --text-main: #ffffff; --text-muted: #888888;
+            --success: #4caf50; --danger: #f44336; --warning: #ff9800; --info: #2196f3;
+            --sidebar-width: 250px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: var(--bg-dark); color: var(--text-main); }
+        
+        /* Layout */
+        .app-container { display: flex; min-height: 100vh; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-card); height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s; border-right: 1px solid #333; }
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 20px; width: 100%; }
+        
+        /* Sidebar */
+        .brand { padding: 20px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 10px; }
+        .brand h1 { font-size: 20px; color: var(--accent); font-weight: 700; }
+        .nav-menu { flex: 1; overflow-y: auto; padding: 10px; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 12px 15px; color: var(--text-muted); cursor: pointer; border-radius: 8px; margin-bottom: 2px; transition: 0.2s; font-size: 14px; }
+        .nav-item:hover { background: #333; color: white; }
+        .nav-item.active { background: var(--primary); color: white; }
+        .nav-item svg { width: 18px; height: 18px; }
+        
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .page-title { font-size: 24px; font-weight: 600; }
+        
+        /* Cards & Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card { background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid #333; }
+        .card h3 { font-size: 28px; margin-bottom: 5px; color: var(--accent); }
+        .card p { color: var(--text-muted); font-size: 13px; }
+        
+        /* Forms & Inputs */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-muted); }
+        .form-control { width: 100%; padding: 10px 12px; background: var(--bg-input); border: 1px solid #444; border-radius: 6px; color: white; font-size: 14px; }
+        .form-control:focus { border-color: var(--accent); outline: none; }
+        
+        /* Buttons */
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: black; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        
+        /* Tables */
+        .table-container { background: var(--bg-card); border-radius: 12px; border: 1px solid #333; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #333; font-size: 13px; }
+        th { background: #252525; color: var(--text-muted); font-weight: 600; }
+        tr:hover { background: #252525; }
+        
+        /* Badges */
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .badge-pending { background: rgba(255,152,0,0.2); color: var(--warning); }
+        .badge-delivered { background: rgba(76,175,80,0.2); color: var(--success); }
+        
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 200; justify-content: center; align-items: center; padding: 15px; }
+        .modal.show { display: flex; }
+        .modal-content { background: var(--bg-card); width: 100%; max-width: 500px; border-radius: 12px; border: 1px solid #444; animation: slideUp 0.3s ease; }
+        .modal-header { padding: 15px 20px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
+        .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+        
+        /* Calculator */
+        .calc-box { background: #000; border-radius: 8px; padding: 20px; text-align: center; border: 1px solid #333; margin-bottom: 15px; }
+        .calc-result { font-size: 32px; color: var(--accent); font-family: monospace; }
+        
+        /* Charts */
+        .chart-container { position: relative; height: 250px; width: 100%; }
+        
+        /* FIX: Pages Display Logic */
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); z-index: 200; }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .menu-toggle { display: flex !important; }
+        }
+        
+        /* Anims & Utils */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .menu-toggle { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--bg-card); border: 1px solid #444; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div class="modal show" id="loginScreen" style="background: linear-gradient(135deg, #1a1a1a 0%, #2c1b14 100%);">
+        <div class="modal-content" style="max-width: 400px; text-align: center;">
+            <div style="padding: 20px;">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#ffab91" stroke-width="1.5"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
+                <h2 style="margin: 15px 0 5px;">Wood Works Pro</h2>
+                <p style="color: var(--text-muted); font-size: 12px;">Login to continue</p>
+            </div>
+            <div class="modal-body">
+                <form id="loginForm">
+                    <div class="form-group"><input type="email" id="loginEmail" class="form-control" placeholder="Gmail ID" required></div>
+                    <div class="form-group"><input type="password" id="loginPass" class="form-control" placeholder="Password" required></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">LOGIN</button>
+                    <p style="margin-top: 10px; font-size: 11px; color: #555;">admin@gmail.com / admin123</p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="app-container" id="appContainer" style="display: none;">
+        
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="brand"><h1>Wood Works</h1></div>
+            <div class="nav-menu" id="navMenu">
+                <div class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Dashboard</span></div>
+                <div class="nav-item" data-page="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Orders</span></div>
+                <div class="nav-item" data-page="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span>Customers</span></div>
+                <div class="nav-item" data-page="retailers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/></svg><span>Retailers</span></div>
+                <div class="nav-item" data-page="purchases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/></svg><span>Purchases</span></div>
+                <div class="nav-item" data-page="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>Inventory</span></div>
+                <div style="padding: 10px; color: #555; font-size: 11px;">ADVANCED</div>
+                <div class="nav-item" data-page="labor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg><span>Labor</span></div>
+                <div class="nav-item" data-page="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22"/></svg><span>Expenses</span></div>
+                <div class="nav-item" data-page="calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/></svg><span>Calculator</span></div>
+                <div class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></div>
+            </div>
+            <div style="padding: 15px; border-top: 1px solid #333;">
+                <button class="btn btn-danger" style="width: 100%;" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <!-- Main Area -->
+        <div class="main-content">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+                </button>
+            </div>
+
+            <!-- PAGES -->
+            
+            <!-- 1. Dashboard -->
+            <div class="page active" id="page-dashboard">
+                <div class="header"><h2 class="page-title">Dashboard</h2></div>
+                <div class="stats-grid">
+                    <div class="card"><h3 id="stat-sales">Rs 0</h3><p>Total Sales</p></div>
+                    <div class="card"><h3 id="stat-expense">Rs 0</h3><p>Expenses</p></div>
+                    <div class="card"><h3 id="stat-profit">Rs 0</h3><p>Profit</p></div>
+                    <div class="card"><h3 id="stat-due">Rs 0</h3><p>Total Due</p></div>
+                </div>
+                <div class="card"><div class="chart-container"><canvas id="salesChart"></canvas></div></div>
+            </div>
+
+            <!-- 2. Orders -->
+            <div class="page" id="page-orders">
+                <div class="header">
+                    <h2 class="page-title">Orders / Invoices</h2>
+                    <button class="btn btn-success" onclick="openOrderModal()">+ New Order</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr><th>Inv #</th><th>Customer</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ordersTable"></tbody></table>
+                </div>
+            </div>
+
+            <!-- 3. Customers -->
+            <div class="page" id="page-customers">
+                <div class="header">
+                    <h2 class="page-title">Customers</h2>
+                    <button class="btn btn-success" onclick="openCustomerModal()">+ Add Customer</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>Balance</th><th>Actions</th></tr></thead><tbody id="customersTable"></tbody></table>
+                </div>
+            </div>
+
+            <!-- 4. Retailers -->
+            <div class="page" id="page-retailers">
+                <div class="header">
+                    <h2 class="page-title">Retailers</h2>
+                    <button class="btn btn-success" onclick="openRetailerModal()">+ Add Retailer</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr><th>Name</th><th>Contact</th><th>Type</th><th>Actions</th></tr></thead><tbody id="retailersTable"></tbody></table>
+                </div>
+            </div>
+
+            <!-- 5. Purchases -->
+            <div class="page" id="page-purchases">
+                <div class="header">
+                    <h2 class="page-title">Purchases</h2>
+                    <button class="btn btn-success" onclick="openPurchaseModal()">+ Add Purchase</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr><th>Date</th><th>Item</th><th>Supplier</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="purchasesTable"></tbody></table>
+                </div>
+            </div>
+
+            <!-- 6. Inventory -->
+            <div class="page" id="page-inventory">
+                <div class="header">
+                    <h2 class="page-title">Inventory</h2>
+                    <button class="btn btn-success" onclick="openInventoryModal()">+ Add Stock</button>
+                </div>
+                <div class="stats-grid" id="inventoryGrid"></div>
+            </div>
+
+            <!-- 7. Labor -->
+            <div class="page" id="page-labor">
+                <div class="header">
+                    <h2 class="page-title">Labor</h2>
+                    <button class="btn btn-success" onclick="openLaborModal()">+ Add Labor</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr><th>Name</th><th>Role</th><th>Wage</th><th>Actions</th></tr></thead><tbody id="laborTable"></tbody></table>
+                </div>
+            </div>
+
+            <!-- 8. Expenses -->
+            <div class="page" id="page-expenses">
+                <div class="header">
+                    <h2 class="page-title">Expenses</h2>
+                    <button class="btn btn-success" onclick="openExpenseModal()">+ Add Expense</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr><th>Date</th><th>Category</th><th>Desc</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="expensesTable"></tbody></table>
+                </div>
+            </div>
+
+            <!-- 9. Calculator -->
+            <div class="page" id="page-calculator">
+                <div class="header"><h2 class="page-title">Sq Ft Calculator</h2></div>
+                <div class="card" style="max-width: 450px;">
+                    <div class="calc-box">
+                        <div style="font-size:12px; color:#666; margin-bottom:5px;">Total Square Feet</div>
+                        <div class="calc-result" id="calcResult">0.00</div>
+                    </div>
+                    <div class="form-group"><label>Width (Inch)</label><input type="number" class="form-control" id="calcWid" oninput="calcWood()" placeholder="39"></div>
+                    <div class="form-group"><label>Length (Inch)</label><input type="number" class="form-control" id="calcLen" oninput="calcWood()" placeholder="84"></div>
+                    <div style="background:#252525; padding:10px; border-radius:6px; font-size:12px; color:#888; margin-bottom:15px;">Formula: (W x L) / 144</div>
+                    <hr style="border-color:#333; margin:20px 0;">
+                    <div class="form-group"><label>Rate per Sq Ft</label><input type="number" class="form-control" id="calcRate" oninput="calcWood()"></div>
+                    <div class="card" style="background:#252525; padding:15px; margin-top:10px;">
+                        <div class="flex-between">
+                            <span>Total Cost:</span>
+                            <strong id="calcCost" style="font-size:24px; color:var(--success);">Rs 0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 10. Settings -->
+            <div class="page" id="page-settings">
+                <div class="header"><h2 class="page-title">Settings</h2></div>
+                <div class="card" style="max-width: 500px;">
+                    <h3 style="margin-bottom: 15px;">Login Credentials</h3>
+                    <div class="form-group"><label>New Gmail</label><input type="email" id="newEmail" class="form-control"></div>
+                    <div class="form-group"><label>New Password</label><input type="text" id="newPass" class="form-control"></div>
+                    <button class="btn btn-primary" onclick="updateCreds()">Update</button>
+                    <hr style="border-color:#333; margin:20px 0;">
+                    <button class="btn btn-warning" onclick="downloadBackup()">Backup Data</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    
+    <!-- Universal Edit ID Hidden Input -->
+    <input type="hidden" id="editingId" value="">
+
+    <!-- Order Modal -->
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="orderModalTitle">New Order</h3><button class="modal-close" onclick="closeModal('orderModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="orderForm" onsubmit="saveOrder(event)">
+                    <input type="hidden" id="o_id">
+                    <div class="form-group"><label>Date</label><input type="date" id="o_date" class="form-control" required></div>
+                    <div class="form-group"><label>Customer</label><select id="o_customer" class="form-control" required></select></div>
+                    <div class="form-group"><label>Total Amount</label><input type="number" id="o_total" class="form-control" required></div>
+                    <div class="form-group"><label>Advance Paid</label><input type="number" id="o_paid" class="form-control" value="0"></div>
+                    <div class="form-group"><label>Status</label>
+                        <select id="o_status" class="form-control">
+                            <option>Pending</option><option>In Progress</option><option>Ready</option><option>Delivered</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save Order</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Modal -->
+    <div class="modal" id="customerModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="customerModalTitle">Customer</h3><button class="modal-close" onclick="closeModal('customerModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="customerForm" onsubmit="saveCustomer(event)">
+                    <div class="form-group"><label>Name</label><input type="text" id="c_name" class="form-control" required></div>
+                    <div class="form-group"><label>Phone</label><input type="text" id="c_phone" class="form-control"></div>
+                    <div class="form-group"><label>Address</label><input type="text" id="c_addr" class="form-control"></div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save Customer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Retailer Modal -->
+    <div class="modal" id="retailerModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Retailer</h3><button class="modal-close" onclick="closeModal('retailerModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="retailerForm" onsubmit="saveRetailer(event)">
+                    <div class="form-group"><label>Name</label><input type="text" id="r_name" class="form-control" required></div>
+                    <div class="form-group"><label>Contact</label><input type="text" id="r_contact" class="form-control"></div>
+                    <div class="form-group"><label>Type</label><input type="text" id="r_type" class="form-control"></div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Purchase Modal -->
+    <div class="modal" id="purchaseModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Purchase</h3><button class="modal-close" onclick="closeModal('purchaseModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="purchaseForm" onsubmit="savePurchase(event)">
+                    <div class="form-group"><label>Date</label><input type="date" id="p_date" class="form-control" required></div>
+                    <div class="form-group"><label>Item</label><input type="text" id="p_item" class="form-control" required></div>
+                    <div class="form-group"><label>Supplier</label><input type="text" id="p_supp" class="form-control"></div>
+                    <div class="form-group"><label>Amount</label><input type="number" id="p_amt" class="form-control" required></div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div class="modal" id="inventoryModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Inventory</h3><button class="modal-close" onclick="closeModal('inventoryModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="inventoryForm" onsubmit="saveInventory(event)">
+                    <div class="form-group"><label>Item Name</label><input type="text" id="i_name" class="form-control" required></div>
+                    <div class="form-group"><label>Quantity</label><input type="number" id="i_qty" class="form-control" required></div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Labor Modal -->
+    <div class="modal" id="laborModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Labor</h3><button class="modal-close" onclick="closeModal('laborModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="laborForm" onsubmit="saveLabor(event)">
+                    <div class="form-group"><label>Name</label><input type="text" id="l_name" class="form-control" required></div>
+                    <div class="form-group"><label>Role</label><input type="text" id="l_role" class="form-control"></div>
+                    <div class="form-group"><label>Daily Wage</label><input type="number" id="l_wage" class="form-control"></div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expense Modal -->
+    <div class="modal" id="expenseModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Expense</h3><button class="modal-close" onclick="closeModal('expenseModal')">&times;</button></div>
+            <div class="modal-body">
+                <form id="expenseForm" onsubmit="saveExpense(event)">
+                    <div class="form-group"><label>Date</label><input type="date" id="e_date" class="form-control" required></div>
+                    <div class="form-group"><label>Category</label>
+                        <select id="e_cat" class="form-control"><option>Rent</option><option>Electricity</option><option>Transport</option><option>Other</option></select>
+                    </div>
+                    <div class="form-group"><label>Description</label><input type="text" id="e_desc" class="form-control"></div>
+                    <div class="form-group"><label>Amount</label><input type="number" id="e_amt" class="form-control" required></div>
+                    <button type="submit" class="btn btn-success" style="width:100%">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal" id="paymentModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Receive Payment</h3><button class="modal-close" onclick="closeModal('paymentModal')">&times;</button></div>
+            <div class="modal-body">
+                <p>Due Amount: <strong id="pay_due_amt" style="color:var(--danger)"></strong></p>
+                <hr style="border-color:#333; margin:15px 0;">
+                <input type="hidden" id="pay_order_id">
+                <div class="form-group"><label>Enter Amount</label><input type="number" id="pay_amt" class="form-control" placeholder="Rs"></div>
+                <button class="btn btn-success" style="width:100%" onclick="addPayment()">Receive Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; padding:12px 24px; border-radius:50px; color:white; display:none; z-index:500;"></div>
+
+    <!-- JS -->
+    <script>
+        // --- Data Structure ---
+        let data = {
+            user: { email: 'admin@gmail.com', pass: 'admin123' },
+            orders: [], customers: [], retailers: [], purchases: [], inventory: [], labor: [], expenses: []
+        };
+
+        // --- Core Functions ---
+        const $ = id => document.getElementById(id);
+        const loadData = () => { const d = localStorage.getItem('woodworks_pro_final'); if(d) data = JSON.parse(d); };
+        const saveData = () => { localStorage.setItem('woodworks_pro_final', JSON.stringify(data)); };
+        const toast = msg => { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); };
+
+        // --- Login ---
+        $('loginForm').addEventListener('submit', e => {
+            e.preventDefault();
+            if($('loginEmail').value === data.user.email && $('loginPass').value === data.user.pass) {
+                $('loginScreen').classList.remove('show');
+                $('appContainer').style.display = 'flex';
+                initApp();
+            } else toast('Invalid Credentials');
+        });
+        
+        const logout = () => { $('loginScreen').classList.add('show'); $('appContainer').style.display = 'none'; };
+        
+        // --- Navigation Fix ---
+        function toggleSidebar() { $('sidebar').classList.toggle('open'); }
+
+        document.getElementById('navMenu').addEventListener('click', function(e) {
+            const item = e.target.closest('.nav-item');
+            if (!item) return;
+            const pageName = item.getAttribute('data-page');
+            
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            item.classList.add('active');
+            
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            $('page-' + pageName).classList.add('active');
+            
+            $('sidebar').classList.remove('open');
+        });
+
+        // --- Modal Helpers ---
+        const openModal = id => $(id).classList.add('show');
+        const closeModal = id => { $(id).classList.remove('show'); $('editingId').value = ""; }; // Clear edit ID on close
+        
+        // Dropdown Populate
+        function populateCustomers() {
+            $('o_customer').innerHTML = '<option value="">Select</option>' + data.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+
+        // --- CRUD: ORDERS ---
+        function openOrderModal(id = null) {
+            populateCustomers();
+            if(id) {
+                // Edit Mode
+                const o = data.orders.find(x => x.id === id);
+                $('o_id').value = o.id;
+                $('o_date').value = o.date;
+                $('o_customer').value = o.custId;
+                $('o_total').value = o.total;
+                $('o_paid').value = o.paid;
+                $('o_status').value = o.status;
+                $('orderModalTitle').textContent = "Edit Order";
+            } else {
+                // Add Mode
+                $('orderForm').reset();
+                $('o_id').value = "";
+                $('o_date').valueAsDate = new Date();
+                $('orderModalTitle').textContent = "New Order";
+            }
+            openModal('orderModal');
+        }
+
+        function saveOrder(e) {
+            e.preventDefault();
+            const id = $('o_id').value;
+            const obj = {
+                id: id ? id : Date.now(),
+                date: $('o_date').value,
+                custId: $('o_customer').value,
+                custName: $('o_customer').options[$('o_customer').selectedIndex].text,
+                total: parseFloat($('o_total').value),
+                paid: parseFloat($('o_paid').value) || 0,
+                status: $('o_status').value
+            };
+            obj.due = obj.total - obj.paid;
+
+            if(id) {
+                // Update
+                const idx = data.orders.findIndex(x => x.id == id);
+                data.orders[idx] = obj;
+                toast('Order Updated');
+            } else {
+                // Create
+                obj.inv = 'INV-' + (data.orders.length + 1);
+                data.orders.push(obj);
+                toast('Order Created');
+            }
+            saveData(); renderAll(); closeModal('orderModal');
+        }
+
+        function payNow(id) {
+            const order = data.orders.find(o => o.id === id);
+            $('pay_order_id').value = id;
+            $('pay_due_amt').textContent = 'Rs ' + order.due;
+            $('pay_amt').value = '';
+            openModal('paymentModal');
+        }
+
+        function addPayment() {
+            const id = parseInt($('pay_order_id').value);
+            const amt = parseFloat($('pay_amt').value);
+            const order = data.orders.find(o => o.id === id);
+            if(amt > 0 && amt <= order.due) {
+                order.paid += amt;
+                order.due -= amt;
+                saveData(); renderAll(); closeModal('paymentModal'); toast('Payment Received');
+            } else toast('Invalid Amount');
+        }
+
+        // --- CRUD: CUSTOMERS ---
+        function openCustomerModal(id = null) {
+            if(id) {
+                const c = data.customers.find(x => x.id === id);
+                $('editingId').value = c.id; // Using generic editingId for simple forms
+                $('c_name').value = c.name;
+                $('c_phone').value = c.phone;
+                $('c_addr').value = c.addr;
+            } else {
+                $('customerForm').reset();
+                $('editingId').value = "";
+            }
+            openModal('customerModal');
+        }
+
+        function saveCustomer(e) {
+            e.preventDefault();
+            const id = $('editingId').value;
+            const obj = {
+                id: id ? id : Date.now(),
+                name: $('c_name').value,
+                phone: $('c_phone').value,
+                addr: $('c_addr').value,
+                balance: 0
+            };
+
+            if(id) {
+                const idx = data.customers.findIndex(x => x.id == id);
+                obj.balance = data.customers[idx].balance; // Keep old balance
+                data.customers[idx] = obj;
+            } else {
+                data.customers.push(obj);
+            }
+            saveData(); renderAll(); closeModal('customerModal'); toast('Saved');
+        }
+
+        // --- CRUD: RETAILERS ---
+        function openRetailerModal(id = null) {
+            if(id) {
+                const r = data.retailers.find(x => x.id === id);
+                $('editingId').value = r.id;
+                $('r_name').value = r.name;
+                $('r_contact').value = r.contact;
+                $('r_type').value = r.type;
+            } else { $('retailerForm').reset(); $('editingId').value = ""; }
+            openModal('retailerModal');
+        }
+        function saveRetailer(e) {
+            e.preventDefault();
+            const id = $('editingId').value;
+            const obj = { id: id ? id : Date.now(), name: $('r_name').value, contact: $('r_contact').value, type: $('r_type').value };
+            if(id) { const idx = data.retailers.findIndex(x => x.id == id); data.retailers[idx] = obj; }
+            else { data.retailers.push(obj); }
+            saveData(); renderAll(); closeModal('retailerModal');
+        }
+
+        // --- CRUD: PURCHASES ---
+        function openPurchaseModal(id = null) {
+            if(id) {
+                const p = data.purchases.find(x => x.id === id);
+                $('editingId').value = p.id;
+                $('p_date').value = p.date;
+                $('p_item').value = p.item;
+                $('p_supp').value = p.supp;
+                $('p_amt').value = p.amt;
+            } else { $('purchaseForm').reset(); $('editingId').value = ""; $('p_date').valueAsDate = new Date(); }
+            openModal('purchaseModal');
+        }
+        function savePurchase(e) {
+            e.preventDefault();
+            const id = $('editingId').value;
+            const obj = { id: id ? id : Date.now(), date: $('p_date').value, item: $('p_item').value, supp: $('p_supp').value, amt: parseFloat($('p_amt').value) };
+            if(id) { const idx = data.purchases.findIndex(x => x.id == id); data.purchases[idx] = obj; }
+            else { data.purchases.push(obj); }
+            saveData(); renderAll(); closeModal('purchaseModal');
+        }
+
+        // --- CRUD: INVENTORY ---
+        function openInventoryModal(id = null) {
+            if(id) {
+                const i = data.inventory.find(x => x.id === id);
+                $('editingId').value = i.id;
+                $('i_name').value = i.name;
+                $('i_qty').value = i.qty;
+            } else { $('inventoryForm').reset(); $('editingId').value = ""; }
+            openModal('inventoryModal');
+        }
+        function saveInventory(e) {
+            e.preventDefault();
+            const id = $('editingId').value;
+            const obj = { id: id ? id : Date.now(), name: $('i_name').value, qty: $('i_qty').value };
+            if(id) { const idx = data.inventory.findIndex(x => x.id == id); data.inventory[idx] = obj; }
+            else { data.inventory.push(obj); }
+            saveData(); renderAll(); closeModal('inventoryModal');
+        }
+
+        // --- CRUD: LABOR ---
+        function openLaborModal(id = null) {
+            if(id) {
+                const l = data.labor.find(x => x.id === id);
+                $('editingId').value = l.id;
+                $('l_name').value = l.name;
+                $('l_role').value = l.role;
+                $('l_wage').value = l.wage;
+            } else { $('laborForm').reset(); $('editingId').value = ""; }
+            openModal('laborModal');
+        }
+        function saveLabor(e) {
+            e.preventDefault();
+            const id = $('editingId').value;
+            const obj = { id: id ? id : Date.now(), name: $('l_name').value, role: $('l_role').value, wage: $('l_wage').value };
+            if(id) { const idx = data.labor.findIndex(x => x.id == id); data.labor[idx] = obj; }
+            else { data.labor.push(obj); }
+            saveData(); renderAll(); closeModal('laborModal');
+        }
+
+        // --- CRUD: EXPENSES ---
+        function openExpenseModal(id = null) {
+            if(id) {
+                const ex = data.expenses.find(x => x.id === id);
+                $('editingId').value = ex.id;
+                $('e_date').value = ex.date;
+                $('e_cat').value = ex.cat;
+                $('e_desc').value = ex.desc;
+                $('e_amt').value = ex.amt;
+            } else { $('expenseForm').reset(); $('editingId').value = ""; $('e_date').valueAsDate = new Date(); }
+            openModal('expenseModal');
+        }
+        function saveExpense(e) {
+            e.preventDefault();
+            const id = $('editingId').value;
+            const obj = { id: id ? id : Date.now(), date: $('e_date').value, cat: $('e_cat').value, desc: $('e_desc').value, amt: parseFloat($('e_amt').value) };
+            if(id) { const idx = data.expenses.findIndex(x => x.id == id); data.expenses[idx] = obj; }
+            else { data.expenses.push(obj); }
+            saveData(); renderAll(); closeModal('expenseModal');
+        }
+
+        // --- DELETE FUNCTION ---
+        function deleteItem(type, id) {
+            if(confirm('Are you sure?')) {
+                data[type] = data[type].filter(item => item.id !== id);
+                saveData(); renderAll(); toast('Deleted');
+            }
+        }
+
+        // --- CALCULATOR ---
+        function calcWood() {
+            const w = parseFloat($('calcWid').value) || 0;
+            const l = parseFloat($('calcLen').value) || 0;
+            const r = parseFloat($('calcRate').value) || 0;
+            const sqft = (w * l) / 144;
+            $('calcResult').textContent = sqft.toFixed(2) + " Sq Ft";
+            $('calcCost').textContent = 'Rs ' + Math.round(sqft * r).toLocaleString();
+        }
+
+        // --- SETTINGS ---
+        function updateCreds() {
+            if($('newEmail').value) data.user.email = $('newEmail').value;
+            if($('newPass').value) data.user.pass = $('newPass').value;
+            saveData(); toast('Credentials Updated');
+        }
+        function downloadBackup() {
+            const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'backup.json'; a.click();
+        }
+
+        // --- RENDER ALL ---
+        function renderAll() {
+            // Dashboard Stats
+            const sales = data.orders.reduce((s, o) => s + o.total, 0);
+            const exp = data.expenses.reduce((s, e) => s + e.amt, 0) + data.purchases.reduce((s, p) => s + p.amt, 0);
+            const due = data.orders.reduce((s, o) => s + o.due, 0);
+            $('stat-sales').textContent = 'Rs ' + sales.toLocaleString();
+            $('stat-expense').textContent = 'Rs ' + exp.toLocaleString();
+            $('stat-profit').textContent = 'Rs ' + (sales - exp).toLocaleString();
+            $('stat-due').textContent = 'Rs ' + due.toLocaleString();
+
+            // Tables (With Edit & Delete Buttons)
+            $('ordersTable').innerHTML = data.orders.map(o => `
+                <tr>
+                    <td>${o.inv}</td><td>${o.custName}</td><td>${o.total}</td><td class="text-success">${o.paid}</td><td class="text-danger">${o.due}</td>
+                    <td><span class="badge badge-${o.status.toLowerCase().replace(' ', '-')}">${o.status}</span></td>
+                    <td>
+                        <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openOrderModal(${o.id})">Edit</button>
+                        <button class="btn btn-success" style="padding:5px 10px; font-size:12px;" onclick="payNow(${o.id})" ${o.due <= 0 ? 'disabled' : ''}>Pay</button>
+                        <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('orders', ${o.id})">X</button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="7" style="text-align:center; padding:20px;">No Orders Found. Click + New Order to start.</td></tr>';
+
+            $('customersTable').innerHTML = data.customers.map(c => `
+                <tr><td>${c.name}</td><td>${c.phone}</td><td>${c.addr || '-'}</td><td>${c.balance || 0}</td>
+                <td>
+                    <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openCustomerModal(${c.id})">Edit</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('customers', ${c.id})">X</button>
+                </td></tr>
+            `).join('') || '<tr><td colspan="5" style="text-align:center; padding:20px;">No Customers. Click + Add Customer.</td></tr>';
+
+            $('retailersTable').innerHTML = data.retailers.map(r => `
+                <tr><td>${r.name}</td><td>${r.contact || '-'}</td><td>${r.type || '-'}</td>
+                <td>
+                    <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openRetailerModal(${r.id})">Edit</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('retailers', ${r.id})">X</button>
+                </td></tr>
+            `).join('') || '<tr><td colspan="4" style="text-align:center">No Data</td></tr>';
+
+            $('purchasesTable').innerHTML = data.purchases.map(p => `
+                <tr><td>${p.date}</td><td>${p.item}</td><td>${p.supp || '-'}</td><td>${p.amt}</td>
+                <td>
+                    <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openPurchaseModal(${p.id})">Edit</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('purchases', ${p.id})">X</button>
+                </td></tr>
+            `).join('') || '<tr><td colspan="5" style="text-align:center">No Data</td></tr>';
+            
+            $('inventoryGrid').innerHTML = data.inventory.map(i => `
+                <div class="card" style="border-left: 4px solid var(--success);">
+                    <h3 style="font-size:20px;">${i.name}</h3>
+                    <p>Stock: ${i.qty}</p>
+                    <div style="margin-top:10px;">
+                        <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openInventoryModal(${i.id})">Edit</button>
+                        <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('inventory', ${i.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('') || '<p style="color:var(--text-muted)">No Inventory. Click + Add Stock.</p>';
+            
+            $('laborTable').innerHTML = data.labor.map(l => `
+                <tr><td>${l.name}</td><td>${l.role || '-'}</td><td>${l.wage}</td>
+                <td>
+                    <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openLaborModal(${l.id})">Edit</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('labor', ${l.id})">X</button>
+                </td></tr>
+            `).join('') || '<tr><td colspan="4" style="text-align:center">No Data</td></tr>';
+
+            $('expensesTable').innerHTML = data.expenses.map(e => `
+                <tr><td>${e.date}</td><td>${e.cat}</td><td>${e.desc || '-'}</td><td>${e.amt}</td>
+                <td>
+                    <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="openExpenseModal(${e.id})">Edit</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteItem('expenses', ${e.id})">X</button>
+                </td></tr>
+            `).join('') || '<tr><td colspan="5" style="text-align:center">No Data</td></tr>';
+
+            initCharts();
+        }
+
+        // --- CHARTS ---
+        let salesChart;
+        function initCharts() {
+            const ctx = $('salesChart').getContext('2d');
+            if(salesChart) salesChart.destroy();
+            salesChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['Sales'], datasets: [{ data: [data.orders.reduce((s,o)=>s+o.total,0)], backgroundColor: '#ffab91' }] },
+                options: { plugins: { legend: { display: false } } }
+            });
+        }
+
+        // Initialize
+        loadData();
+    </script>
+</body>
+</html>
